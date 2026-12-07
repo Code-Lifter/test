@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recipe Box</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1 class="brand">Recipe Box</h1>
+    <div class="actions">
+      <button id="jsonBtn" class="btn">{ } JSON</button>
+      <button id="saveBtn" class="btn">Save</button>
+      <button id="loadBtn" class="btn">Load</button>
+      <input type="file" id="loadInput" accept=".json,application/json" hidden>
+    </div>
+  </header>
+
+  <nav id="recipeTabs" class="tabs" hidden></nav>
+  <main id="app"></main>
+
+  <!-- JSON modal -->
+  <div id="modal" class="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <h2 id="modalTitle">Add recipes from JSON</h2>
+        <button class="icon-btn" id="closeModal" aria-label="Close">×</button>
+      </div>
+
+      <div id="dropZone" class="drop-zone">
+        <p><strong>Drag &amp; drop</strong> a .json file here</p>
+        <p class="muted">or <label class="link">browse files
+          <input type="file" id="modalFile" accept=".json,application/json" hidden></label></p>
+      </div>
+
+      <textarea id="jsonText" spellcheck="false" placeholder="…or paste your JSON here"></textarea>
+      <p id="jsonMsg" class="msg" hidden></p>
+
+      <div class="modal-foot">
+        <button class="btn ghost" id="exampleBtn">Example</button>
+        <button class="btn ghost" id="editCurrentBtn">Edit current</button>
+        <div class="spacer"></div>
+        <label class="check"><input type="checkbox" id="replaceAll"> Replace existing</label>
+        <button class="btn primary" id="applyJson">Save to site</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
