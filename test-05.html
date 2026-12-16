@@ -1,1 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forehead: blank deck guesser</title>
+<meta name="claude:search" content="A blank forehead guessing party game where you paste your own JSON word decks, Monikers style. Hold the phone to your forehead, friends give clues, tap or tilt to mark correct or pass before the timer runs out. Bold coral and deep purple party look with a big card and a score summary. Similar to charades and headbands phone games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;800;900&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff4ec,#160d2e);--ink:light-dark(#1a1033,#fff4ec);--coral:#ff5a3c;--deep:#1a1033;--lemon:#ffd23f;--good:#18c27a;--pass:#ff9f1c;--card:light-dark(#fff,#24184a);--line:light-dark(#ecd9cc,#3a2b66);--muted:light-dark(#6b5a7a,#b9a9d6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:Rubik,system-ui,sans-serif;line-height:1.05;margin:0}
+button,select,input,textarea{font:inherit}
+button{min-height:44px;border:0;border-radius:14px;padding:10px 18px;font-weight:600;cursor:pointer;background:var(--deep);color:#fff}
+:root:not([data-theme=light]) button{}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--lemon);outline-offset:2px}
+.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.hot{background:var(--coral);color:#fff}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#home header{background:var(--coral);color:#fff;padding:28px 16px 34px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+#home header h1{font-size:clamp(36px,8vw,52px);font-weight:900}
+#home header p{margin:8px 0 0;max-width:60ch;opacity:.95}
+.card-art{display:flex;gap:10px;margin-top:20px}
+.card-art span{background:#fff;color:var(--deep);font:800 18px Rubik,sans-serif;padding:16px 18px;border-radius:16px;box-shadow:0 6px 0 var(--deep);transform:rotate(-4deg)}
+.card-art span:nth-child(2){transform:rotate(3deg);background:var(--lemon)}
+.card-art span:nth-child(3){transform:rotate(-1deg);background:var(--deep);color:#fff;box-shadow:0 6px 0 #000}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;padding:22px 0 40px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px}
+.panel h2{font-size:22px;margin-bottom:10px}
+.decks{display:grid;gap:8px}
+.deck{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer}
+.deck.on{border-color:var(--coral);background:color-mix(in srgb,var(--coral) 12%,transparent)}
+.deck input{width:22px;height:22px;accent-color:var(--coral)}
+.deck b{flex:1;font-family:Rubik;font-weight:800}
+.deck small{color:var(--muted)}
+.deck .x{background:transparent;color:var(--muted);min-height:36px;padding:4px 10px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+label.f{display:grid;gap:4px;font-weight:600;font-size:14px}
+select,input[type=number],input[type=text]{min-height:44px;font-size:16px;border:2px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg);color:var(--ink)}
+textarea{width:100%;min-height:180px;font:14px/1.45 ui-monospace,Menlo,monospace;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);color:var(--ink);resize:vertical}
+.msg{font-size:14px;margin-top:8px;min-height:1.4em}
+.msg.err{color:#d62839}.msg.ok{color:var(--good)}
+#startBtn{width:100%;font:900 24px Rubik,sans-serif;padding:16px;margin-top:14px;box-shadow:0 6px 0 var(--deep)}
+.chk{display:flex;gap:8px;align-items:center;font-size:15px}
+.chk input{width:22px;height:22px;accent-color:var(--coral)}
+details{margin-top:12px}summary{cursor:pointer;font-weight:600}
+pre{background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px;font-size:13px;overflow-x:auto}
+.hist{font-size:14px;color:var(--muted)}
+</style>
+<section id="home">
+  <header><div class="wrap">
+    <h1>Forehead</h1>
+    <p>A blank guessing game. Paste your own deck as JSON, hold the phone to your forehead, and guess from your friends' clues before the clock runs out.</p>
+    <div class="card-art" aria-hidden="true"><span>Your words</span><span>Your jokes</span><span>Your rules</span></div>
+  </div></header>
+  <div class="wrap grid">
+    <div class="panel">
+      <h2>Decks</h2>
+      <div class="decks" id="deckList"></div>
+      <div class="row">
+        <label class="f">Round length
+          <select id="secs"><option>30</option><option selected>60</option><option>90</option><option>120</option></select>
+        </label>
+        <label class="f">Player or team
+          <input type="text" id="who" placeholder="Optional" autocomplete="off">
+        </label>
+      </div>
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="useTilt"> Try tilt controls</label>
+        <label class="chk"><input type="checkbox" id="flipTilt"> Swap tilt directions</label>
+        <label class="chk"><input type="checkbox" id="sound" checked> Sound</label>
+      </div>
+      <button id="startBtn" class="hot">Start round</button>
+      <div class="msg" id="startMsg"></div>
+      <div class="hist" id="hist"></div>
+    </div>
+    <div class="panel">
+      <h2>Add a deck</h2>
+      <textarea id="json" spellcheck="false" placeholder='{"name":"Our crew","cards":["Dave&apos;s van", {"title":"The 2019 BBQ","description":"Never again","points":2}]}'></textarea>
+      <div class="row">
+        <button id="addBtn" class="hot">Add deck</button>
+        <label class="ghost" style="display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:14px;border:2px solid var(--line);cursor:pointer;font-weight:600">Load .json file<input type="file" id="file" accept=".json,application/json" hidden></label>
+        <button id="clearBtn" class="ghost">Clear</button>
+      </div>
+      <div class="msg" id="addMsg"></div>
+      <details>
+        <summary>Accepted formats</summary>
+        <p>Any of these work. Cards can be plain words or objects with a <code>title</code> (or <code>name</code> / <code>word</code>), an optional <code>description</code> clue and optional <code>points</code>, like Monikers.</p>
+<pre>["Cat", "Eiffel Tower", "Moonwalk"]
+
+{"name": "Movies", "cards": ["Jaws", "Up"]}
+
+[{"name": "Deck A", "cards": [...]},
+ {"name": "Deck B", "cards": [...]}]
+
+{"name": "Monikers style", "cards": [
+  {"title": "Kevin Bacon",
+   "description": "Six degrees",
+   "points": 2}]}</pre>
+      </details>
+    </div>
+  </div>
+</section>
+
+<style>
+#play{position:fixed;inset:0;background:var(--deep);color:#fff;display:grid;grid-template-rows:auto 1fr auto;user-select:none;-webkit-user-select:none;touch-action:manipulation;z-index:5;transition:background .15s}
+#play.good{background:var(--good)}#play.pass{background:var(--pass)}
+.bar{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;font:800 20px Rubik,sans-serif}
+.bar button{background:rgba(255,255,255,.15);min-height:40px;padding:6px 14px;font-size:15px}
+#timer{font-size:28px}
+#timer.low{color:var(--lemon)}
+.stage{display:grid;place-items:center;text-align:center;padding:10px 20px;position:relative}
+#word{font:900 clamp(40px,11vw,96px)/1.02 Rubik,sans-serif;overflow-wrap:anywhere;max-width:18ch}
+#desc{margin-top:12px;font-size:clamp(16px,3vw,22px);opacity:.85;max-width:40ch}
+#pts{margin-top:10px;display:inline-block;background:var(--lemon);color:var(--deep);font:800 15px Rubik;padding:3px 10px;border-radius:99px}
+.taps{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 12px 14px}
+.taps button{min-height:70px;font:900 22px Rubik,sans-serif;border-radius:18px}
+#passBtn{background:var(--pass);color:var(--deep)}#goodBtn{background:var(--good);color:#fff}
+#count{position:absolute;inset:0;display:grid;place-items:center;font:900 clamp(90px,25vw,200px) Rubik;background:var(--coral)}
+#tiltNote{font-size:13px;opacity:.75;text-align:center;padding:0 12px 6px}
+</style>
+<section id="play" class="hidden" aria-live="polite">
+  <div class="bar"><span id="score">0</span><span id="timer">60</span><button id="quitBtn">End</button></div>
+  <div class="stage">
+    <div><div id="word"></div><div id="desc"></div><div id="pts" class="hidden"></div></div>
+    <div id="count" class="hidden">3</div>
+  </div>
+  <div id="tiltNote"></div>
+  <div class="taps"><button id="passBtn">Pass</button><button id="goodBtn">Got it</button></div>
+</section>
+
+<style>
+#done header{background:var(--deep);color:#fff;padding:28px 16px}
+#done .big{font-size:clamp(64px,16vw,120px);font-weight:900;color:var(--lemon)}
+#done header p{margin:4px 0 0;font-size:18px}
+.res{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.res li{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);font-weight:600}
+.res li.g{border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,transparent)}
+.res li.p{color:var(--muted);text-decoration:line-through}
+.res li em{font-style:normal;font-size:13px;color:var(--muted);text-decoration:none}
+</style>
+<section id="done" class="hidden">
+  <header><div class="wrap"><div class="big" id="final">0</div><p id="finalTxt"></p></div></header>
+  <div class="wrap" style="padding:20px 16px 40px">
+    <ul class="res" id="results"></ul>
+    <div class="row"><button id="againBtn" class="hot">Next round</button><button id="homeBtn" class="ghost">Decks</button></div>
+    <div class="msg" id="leftMsg"></div>
+  </div>
+</section>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+
+const SAMPLE={name:"Sample: mixed bag",sample:true,cards:["Moonwalk","Kangaroo","Pizza delivery","Eiffel Tower","Brushing teeth","Thunderstorm","Skateboard","Rubik's cube","Penguin","Campfire","Superglue","Bungee jump","Lawn mower","Fortune teller","Snow globe","Air guitar","Treasure map","Traffic cone","Haunted house","Bubble wrap",{title:"Sherlock Holmes",description:"Fictional detective",points:2},{title:"The Moon landing",description:"1969",points:2},{title:"Stonehenge",description:"Old rocks in England",points:2}]};
+
+let decks=store.get('fh.decks',null)||[SAMPLE];
+let sel=new Set(store.get('fh.sel',[0]));
+let used=store.get('fh.used',{});
+let history=[];
+
+function norm(c){
+  if(typeof c==='string'||typeof c==='number')return {t:String(c).trim(),d:'',p:1};
+  if(c&&typeof c==='object'){const t=c.title??c.name??c.word??c.text??c.card;if(t==null)return null;const p=Number(c.points??c.score??1);return {t:String(t).trim(),d:String(c.description??c.desc??c.clue??c.hint??'').trim(),p:isFinite(p)&&p>0?p:1}}
+  return null;
+}
+function parseDecks(raw,fallback){
+  const j=JSON.parse(raw);const out=[];
+  const one=(o,n)=>{const cards=(Array.isArray(o)?o:o.cards||o.words||o.items||[]).map(norm).filter(c=>c&&c.t);if(!cards.length)throw new Error('No cards found in "'+n+'"');out.push({name:String((!Array.isArray(o)&&(o.name||o.title))||n),cards})};
+  if(Array.isArray(j)){
+    if(j.length&&j.every(x=>x&&typeof x==='object'&&Array.isArray(x.cards||x.words||x.items)))j.forEach((d,i)=>one(d,fallback+' '+(i+1)));
+    else one(j,fallback);
+  }else if(j&&typeof j==='object'){
+    if(Array.isArray(j.decks))j.decks.forEach((d,i)=>one(d,fallback+' '+(i+1)));else one(j,fallback);
+  }else throw new Error('JSON must be a list or an object');
+  return out;
+}
+function deckCards(d){return d.sample?d.cards.map(norm):d.cards}
+function save(){store.set('fh.decks',decks);store.set('fh.sel',[...sel]);store.set('fh.used',used)}
+
+function renderDecks(){
+  $('deckList').innerHTML=decks.map((d,i)=>`<label class="deck${sel.has(i)?' on':''}"><input type="checkbox" data-i="${i}"${sel.has(i)?' checked':''}><b>${esc(d.name)}</b><small>${deckCards(d).length} cards</small><button class="x" data-del="${i}" aria-label="Delete ${esc(d.name)}">✕</button></label>`).join('')||'<p class="hist">No decks yet. Add one on the right.</p>';
+}
+$('deckList').addEventListener('change',e=>{const i=+e.target.dataset.i;e.target.checked?sel.add(i):sel.delete(i);save();renderDecks()});
+$('deckList').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;e.preventDefault();const i=+b.dataset.del;decks.splice(i,1);sel=new Set([...sel].filter(x=>x!==i).map(x=>x>i?x-1:x));used={};save();renderDecks()});
+
+function addFrom(raw,name){
+  const m=$('addMsg');
+  try{const nd=parseDecks(raw,name||'My deck '+(decks.length+1));nd.forEach(d=>{decks.push(d);sel.add(decks.length-1)});save();renderDecks();m.className='msg ok';m.textContent='Added '+nd.map(d=>`${d.name} (${d.cards.length})`).join(', ');return true}
+  catch(err){m.className='msg err';m.textContent='Could not read that: '+err.message;return false}
+}
+$('addBtn').onclick=()=>{if(addFrom($('json').value))$('json').value=''};
+$('clearBtn').onclick=()=>{$('json').value='';$('addMsg').textContent=''};
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;addFrom(await f.text(),f.name.replace(/\.json$/i,''));e.target.value=''};
+
+const prefs=store.get('fh.prefs',{});
+['secs','useTilt','flipTilt','sound','who'].forEach(k=>{if(prefs[k]!=null){const el=$(k);el.type==='checkbox'?el.checked=prefs[k]:el.value=prefs[k]}});
+document.addEventListener('change',e=>{if(['secs','useTilt','flipTilt','sound','who'].includes(e.target.id)){const el=e.target;prefs[el.id]=el.type==='checkbox'?el.checked:el.value;store.set('fh.prefs',prefs)}});
+
+/* sound */
+let ac;
+function beep(f,d=.12,type='sine'){if(!$('sound').checked)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch{}}
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch{}};
+
+/* game */
+let G=null,tick=null;
+function buildPool(){
+  const pool=[];
+  [...sel].sort().forEach(i=>{const d=decks[i];if(!d)return;const key=d.name+'#'+i;const u=new Set(used[key]||[]);let cs=deckCards(d).map((c,j)=>({...c,key,j}));let fresh=cs.filter(c=>!u.has(c.j));if(!fresh.length){used[key]=[];fresh=cs}pool.push(...fresh)});
+  for(let i=pool.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[pool[i],pool[j]]=[pool[j],pool[i]]}
+  return pool;
+}
+function show(id){['home','play','done'].forEach(s=>$(s).classList.toggle('hidden',s!==id))}
+
+$('startBtn').onclick=start;$('againBtn').onclick=start;$('homeBtn').onclick=()=>{show('home');renderHist()};
+async function start(){
+  const m=$('startMsg');m.textContent='';
+  if(!sel.size){m.className='msg err';m.textContent='Pick at least one deck.';show('home');return}
+  const pool=buildPool();if(!pool.length){m.className='msg err';m.textContent='Those decks are empty.';return}
+  try{ac=ac||new AudioContext();ac.resume()}catch{}
+  G={pool,i:0,secs:+$('secs').value,left:+$('secs').value,res:[],score:0,live:false,who:$('who').value.trim()};
+  show('play');$('score').textContent='0';$('timer').textContent=G.left;$('timer').classList.remove('low');
+  $('word').textContent='';$('desc').textContent='';$('pts').classList.add('hidden');
+  try{await document.documentElement.requestFullscreen?.()}catch{}
+  try{await screen.orientation?.lock?.('landscape')}catch{}
+  setupTilt();
+  const c=$('count');c.classList.remove('hidden');
+  for(const n of [3,2,1]){c.textContent=n;beep(520);await new Promise(r=>setTimeout(r,800));if(!G)return}
+  c.classList.add('hidden');beep(880,.2);
+  G.live=true;next(false);
+  tick=setInterval(()=>{if(!G)return;G.left--;$('timer').textContent=G.left;if(G.left<=5){$('timer').classList.add('low');if(G.left>0)beep(700,.08,'square')}if(G.left<=0)finish()},1000);
+}
+function next(adv=true){
+  if(adv)G.i++;
+  if(G.i>=G.pool.length){finish();return}
+  const c=G.pool[G.i];$('word').textContent=c.t;$('desc').textContent=c.d;
+  const p=$('pts');p.classList.toggle('hidden',!(c.p>1));p.textContent=c.p+' points';
+}
+let lock=0;
+function mark(ok){
+  if(!G||!G.live||Date.now()<lock)return;lock=Date.now()+450;
+  const c=G.pool[G.i];G.res.push({...c,ok});(used[c.key]=used[c.key]||[]).push(c.j);
+  if(ok){G.score+=c.p;beep(990,.15);buzz(60)}else{beep(220,.18,'triangle');buzz([30,40,30])}
+  $('score').textContent=G.score;
+  const pl=$('play');pl.classList.add(ok?'good':'pass');$('word').textContent=ok?'Correct!':'Pass';$('desc').textContent='';$('pts').classList.add('hidden');
+  setTimeout(()=>{pl.classList.remove('good','pass');if(G&&G.live)next()},420);
+}
+$('goodBtn').onclick=()=>mark(true);$('passBtn').onclick=()=>mark(false);
+document.addEventListener('keydown',e=>{if($('play').classList.contains('hidden'))return;if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key===' '){e.preventDefault();mark(true)}if(e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();mark(false)}if(e.key==='Escape')finish()});
+$('quitBtn').onclick=finish;
+
+function finish(){
+  if(!G)return;clearInterval(tick);G.live=false;beep(330,.4,'sawtooth');
+  window.removeEventListener('deviceorientation',onTilt);
+  try{document.fullscreenElement&&document.exitFullscreen()}catch{}
+  save();
+  const got=G.res.filter(r=>r.ok).length;
+  $('final').textContent=G.score;
+  $('finalTxt').textContent=`${G.who?G.who+': ':''}${got} correct, ${G.res.length-got} passed in ${G.secs-Math.max(G.left,0)} seconds`;
+  $('results').innerHTML=G.res.map(r=>`<li class="${r.ok?'g':'p'}"><span>${esc(r.t)}</span><em>${r.ok?(r.p>1?'+'+r.p:'+1'):'passed'}</em></li>`).join('')||'<li>No cards played.</li>';
+  history.unshift({who:G.who||'Round '+(history.length+1),score:G.score});
+  const left=buildPoolCount();$('leftMsg').textContent=left+' unplayed cards left in the chosen decks. Used cards come back once a deck runs out.';
+  G=null;show('done');
+}
+function buildPoolCount(){let n=0;sel.forEach(i=>{const d=decks[i];if(!d)return;const u=new Set(used[d.name+'#'+i]||[]);n+=deckCards(d).filter((c,j)=>!u.has(j)).length});return n}
+function renderHist(){$('hist').innerHTML=history.length?'<p>This session: '+history.map(h=>esc(h.who)+' '+h.score).join(' · ')+'</p>':''}
+
+/* tilt (experimental: many viewers block motion sensors) */
+let neutral=true,gotEvt=false;
+function onTilt(e){
+  gotEvt=true;if(e.gamma==null)return;
+  const g=e.gamma,ang=(screen.orientation?.angle??window.orientation??90);
+  const a=Math.abs(g);
+  if(a>65){neutral=true;return}
+  if(neutral&&a<35){neutral=false;let down=g>0;if(ang===270||ang===-90)down=!down;if($('flipTilt').checked)down=!down;mark(down)}
+}
+async function setupTilt(){
+  const note=$('tiltNote');note.textContent='';gotEvt=false;neutral=true;
+  if(!$('useTilt').checked)return;
+  try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted'){note.textContent='Motion access was refused, so use the buttons.';return}}}catch{note.textContent='Tilt is not available here, so use the buttons.';return}
+  window.addEventListener('deviceorientation',onTilt);
+  setTimeout(()=>{if(!gotEvt)note.textContent='No tilt signal from this browser, so use the buttons.';else note.textContent='Tilt down = got it, tilt up = pass'},2500);
+}
+
+renderDecks();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
 
