@@ -117,36 +117,46 @@ pre{background:var(--bg);border:2px solid var(--line);border-radius:12px;padding
 </section>
 
 <style>
-#play{position:fixed;inset:0;background:var(--deep);color:#fff;display:grid;grid-template-rows:auto 1fr auto;user-select:none;-webkit-user-select:none;touch-action:manipulation;z-index:5;transition:background .15s}
-#play.good{background:var(--good)}#play.pass{background:var(--pass)}
-.bar{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;font:800 20px Rubik,sans-serif}
-.bar button{background:rgba(255,255,255,.15);min-height:40px;padding:6px 14px;font-size:15px}
-#timer{font-size:28px}
-#timer.low{color:var(--lemon)}
-.stage{display:grid;place-items:center;text-align:center;padding:10px 20px;position:relative}
-#word{font:900 clamp(40px,11vw,96px)/1.02 Rubik,sans-serif;overflow-wrap:anywhere;max-width:18ch}
-#desc{margin-top:12px;font-size:clamp(16px,3vw,22px);opacity:.85;max-width:40ch}
-#pts{margin-top:10px;display:inline-block;background:var(--lemon);color:var(--deep);font:800 15px Rubik;padding:3px 10px;border-radius:99px}
-.taps{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 12px 14px}
-.taps button{min-height:70px;font:900 22px Rubik,sans-serif;border-radius:18px}
-#passBtn{background:var(--pass);color:var(--deep)}#goodBtn{background:var(--good);color:#fff}
-#count{position:absolute;inset:0;display:grid;place-items:center;font:900 clamp(90px,25vw,200px) Rubik;background:var(--coral)}
-#meterWrap{position:relative;height:10px;margin:0 24px 10px;border-radius:99px;background:rgba(255,255,255,.15)}
-#meterWrap .zone{position:absolute;top:0;bottom:0;width:5%;border-radius:99px}
-#meterWrap .l{left:0;background:var(--good)}#meterWrap .r{right:0;background:var(--pass)}
-#meter{position:absolute;top:-4px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#fff;left:50%;transition:left .08s linear}
-#meter.hit{background:var(--lemon)}
-#tiltNote{font-size:13px;opacity:.75;text-align:center;padding:0 12px 6px}
+#play{position:fixed;inset:0;background:#000;user-select:none;-webkit-user-select:none;touch-action:none;z-index:5;overflow:hidden}
+#rot{position:absolute;top:50%;left:50%;width:var(--w,100vw);height:var(--h,100vh);transform:translate(-50%,-50%) rotate(var(--r,0deg));padding:max(10px,env(safe-area-inset-top)) 10px 10px}
+.card{position:relative;height:100%;border:12px solid #fff;border-radius:42px;overflow:hidden;color:#fff;text-align:center;display:grid;container-type:size;place-items:center;
+ background-color:#1550ff;
+ background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.06) 0 2px,transparent 2px 14px),repeating-linear-gradient(-45deg,rgba(0,0,40,.10) 0 2px,transparent 2px 14px),radial-gradient(circle at 50% 40%,rgba(255,255,255,.10),transparent 70%);
+ transition:background-color .12s}
+#play.good .card{background-color:#17b85f}#play.pass .card{background-color:#ff8a00}
+.card .t{font-family:"Arial Rounded MT Bold","Helvetica Neue",Rubik,Arial,sans-serif;font-weight:800;text-shadow:2px 3px 0 rgba(0,0,30,.35)}
+#word{font-size:clamp(40px,min(11cqw,24cqh),130px);line-height:1.02;overflow-wrap:break-word;max-width:16ch;padding:0 4%}
+#desc{margin-top:10px;font-size:clamp(16px,min(3.2cqw,7cqh),28px);opacity:.9;max-width:36ch;padding:0 6%}
+#pts{margin-top:8px;display:inline-block;background:#fff;color:#1550ff;font:800 15px Rubik,sans-serif;padding:3px 12px;border-radius:99px}
+#timer{margin-top:clamp(10px,3vh,24px);font-size:clamp(28px,min(6.5cqw,13cqh),64px)}
+#timer.low{color:#ffe14d}
+#score{position:absolute;top:14px;left:20px;font-size:22px;opacity:.85}
+#quitBtn{position:absolute;top:10px;right:14px;z-index:3;min-height:40px;padding:6px 14px;font-size:15px;background:rgba(0,0,0,.25);color:#fff;border-radius:99px}
+#rotBtn{position:absolute;bottom:10px;right:14px;z-index:3;min-height:40px;width:44px;padding:0;font-size:20px;background:rgba(0,0,0,.25);color:#fff;border-radius:99px}
+.half{position:absolute;top:0;bottom:0;width:50%;z-index:2;background:transparent;border-radius:0;min-height:0;padding:0}
+#passBtn{left:0}#goodBtn{right:0}
+#tapHint{position:absolute;bottom:14px;left:0;right:0;font:600 14px Inter,sans-serif;opacity:.7;text-shadow:none}
+#count{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(110px,min(28cqw,60cqh),260px);background:inherit;z-index:4}
+#meterWrap{position:absolute;left:18%;right:18%;bottom:42px;height:8px;border-radius:99px;background:rgba(255,255,255,.2)}
+#meterWrap .zone{position:absolute;top:0;bottom:0;width:6%;border-radius:99px}
+#meterWrap .l{left:0;background:#ffb13d}#meterWrap .r{right:0;background:#3dff9a}
+#meter{position:absolute;top:-5px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#fff;left:50%;transition:left .08s linear}
+#meter.hit{background:#ffe14d}
+#tiltNote{position:absolute;bottom:58px;left:0;right:0;font:600 13px Inter,sans-serif;opacity:.75;text-shadow:none}
 </style>
 <section id="play" class="hidden" aria-live="polite">
-  <div class="bar"><span id="score">0</span><span id="timer">60</span><button id="quitBtn">End</button></div>
-  <div class="stage">
-    <div><div id="word"></div><div id="desc"></div><div id="pts" class="hidden"></div></div>
-    <div id="count" class="hidden">3</div>
-  </div>
+ <div id="rot"><div class="card">
+  <span id="score" class="t">0</span>
+  <button id="quitBtn">End</button>
+  <button id="passBtn" class="half" aria-label="Pass"></button>
+  <button id="goodBtn" class="half" aria-label="Got it"></button>
+  <div><div id="word" class="t"></div><div id="desc" class="t"></div><div id="pts" class="hidden"></div><div id="timer" class="t">1:00</div></div>
   <div id="tiltNote"></div>
   <div id="meterWrap" class="hidden" aria-hidden="true"><span class="zone l"></span><span class="zone r"></span><i id="meter"></i></div>
-  <div class="taps"><button id="passBtn">Pass</button><button id="goodBtn">Got it</button></div>
+  <div id="tapHint">Tap left to pass · tap right if you got it</div>
+  <button id="rotBtn" aria-label="Flip screen">⟲</button>
+  <div id="count" class="t hidden">3</div>
+ </div></div>
 </section>
 
 <style>
@@ -232,7 +242,16 @@ function buildPool(){
   for(let i=pool.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[pool[i],pool[j]]=[pool[j],pool[i]]}
   return pool;
 }
-function show(id){['home','play','done'].forEach(s=>$(s).classList.toggle('hidden',s!==id))}
+let rotDeg=90;
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function layout(){
+  const st=$('rot').style,side=!$('play').classList.contains('hidden')&&innerHeight>innerWidth;
+  st.setProperty('--w',side?innerHeight+'px':'100vw');st.setProperty('--h',side?innerWidth+'px':'100vh');st.setProperty('--r',side?rotDeg+'deg':'0deg');
+  $('rotBtn').classList.toggle('hidden',!side);
+}
+addEventListener('resize',layout);screen.orientation?.addEventListener?.('change',layout);
+$('rotBtn').onclick=e=>{e.stopPropagation();rotDeg=-rotDeg;T.manual=true;layout()};
+function show(id){['home','play','done'].forEach(s=>$(s).classList.toggle('hidden',s!==id));layout()}
 
 $('startBtn').onclick=start;$('againBtn').onclick=start;$('homeBtn').onclick=()=>{show('home');renderHist()};
 async function start(){
@@ -242,7 +261,7 @@ async function start(){
   const tiltOk=await askTilt(); // must be first, straight from the tap, for iPhone
   try{ac=ac||new AudioContext();ac.resume()}catch{}
   G={pool,i:0,secs:+$('secs').value,left:+$('secs').value,res:[],score:0,live:false,who:$('who').value.trim()};
-  show('play');$('score').textContent='0';$('timer').textContent=G.left;$('timer').classList.remove('low');
+  show('play');$('score').textContent='0';$('timer').textContent=fmt(G.left);$('timer').classList.remove('low');layout();
   $('word').textContent='';$('desc').textContent='';$('pts').classList.add('hidden');
   try{await document.documentElement.requestFullscreen?.()}catch{}
   try{await screen.orientation?.lock?.('landscape')}catch{}
@@ -252,7 +271,7 @@ async function start(){
   c.classList.add('hidden');beep(880,.2);
   calibrate();
   G.live=true;next(false);
-  tick=setInterval(()=>{if(!G)return;G.left--;$('timer').textContent=G.left;if(G.left<=5){$('timer').classList.add('low');if(G.left>0)beep(700,.08,'square')}if(G.left<=0)finish()},1000);
+  tick=setInterval(()=>{if(!G)return;G.left--;$('timer').textContent=fmt(Math.max(G.left,0));if(G.left<=5){$('timer').classList.add('low');if(G.left>0)beep(700,.08,'square')}if(G.left<=0)finish()},1000);
 }
 function next(adv=true){
   if(adv)G.i++;
@@ -293,14 +312,17 @@ function renderHist(){$('hist').innerHTML=history.length?'<p>This session: '+his
 /* tilt: uses which way the screen faces (sky vs floor) instead of raw angles,
    so there is no flip-over glitch near upright, whichever way the phone is turned */
 const R=Math.PI/180;
-let T={z:0,base:0,armed:true,hold:0,dir:0,calib:[],gotEvt:false,last:0,cool:0};
+let T={x:0,manual:false,z:0,base:0,armed:true,hold:0,dir:0,calib:[],gotEvt:false,last:0,cool:0};
 function sens(){return {gentle:[.40,.22],normal:[.55,.30],firm:[.70,.38]}[$('tiltSens').value]||[.55,.30]}
 function onTilt(e){
   if(e.beta==null||e.gamma==null)return;
   T.gotEvt=true;
   const raw=Math.cos(e.beta*R)*Math.cos(e.gamma*R); // +1 screen faces sky, -1 faces floor, 0 upright
   T.z=T.z*.6+raw*.4; // smooth out sensor jitter
+  const xUp=-Math.cos(e.beta*R)*Math.sin(e.gamma*R); // +1 when the phone's right edge points up
+  T.x=T.x*.8+xUp*.2;
   if(!G)return;
+  if(!G.live&&!T.manual&&Math.abs(T.x)>.5){const r=T.x>0?90:-90;if(r!==rotDeg){rotDeg=r;layout()}}
   if(!G.live){T.calib.push(T.z);return} // learn how you hold it during the countdown
   const z=T.z-T.base,[on,off]=sens(),now=performance.now();
   meter(z,on);
@@ -313,7 +335,7 @@ function onTilt(e){
     T.armed=false;T.cool=now+650;let ok=d===1;if($('flipTilt').checked)ok=!ok;mark(ok,true);
   }
 }
-function meter(z,on){const m=$('meter');if(!m)return;const p=Math.max(-1,Math.min(1,z/on));m.style.left=(50+p*45)+'%';m.classList.toggle('hit',Math.abs(p)>=1)}
+function meter(z,on){const m=$('meter');if(!m)return;const p=Math.max(-1,Math.min(1,z/on));m.style.left=(50-p*45)+'%';m.classList.toggle('hit',Math.abs(p)>=1)}
 function calibrate(){
   const c=T.calib.slice(-15);T.base=c.length?Math.max(-.35,Math.min(.35,c.reduce((a,b)=>a+b,0)/c.length)):0;
   T.armed=Math.abs(T.z-T.base)<sens()[1];T.hold=0;T.dir=0;T.calib=[];
@@ -324,7 +346,7 @@ async function askTilt(){
   return true;
 }
 function setupTilt(ok){
-  const note=$('tiltNote');note.textContent='';T.gotEvt=false;T.calib=[];T.z=0;
+  const note=$('tiltNote');note.textContent='';T.gotEvt=false;T.calib=[];T.z=0;T.x=0;T.manual=false;
   $('meterWrap').classList.toggle('hidden',!$('useTilt').checked||!ok);
   if(!$('useTilt').checked)return;
   if(!ok){note.textContent='Motion access was refused, so use the buttons.';return}
