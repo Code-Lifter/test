@@ -79,6 +79,9 @@ pre{background:var(--bg);border:2px solid var(--line);border-radius:12px;padding
       <div class="row">
         <label class="chk"><input type="checkbox" id="useTilt"> Try tilt controls</label>
         <label class="chk"><input type="checkbox" id="flipTilt"> Swap tilt directions</label>
+        <label class="f">Tilt sensitivity
+          <select id="tiltSens"><option value="gentle">Gentle nod</option><option value="normal" selected>Normal</option><option value="firm">Firm nod</option></select>
+        </label>
         <label class="chk"><input type="checkbox" id="sound" checked> Sound</label>
       </div>
       <button id="startBtn" class="hot">Start round</button>
@@ -128,6 +131,11 @@ pre{background:var(--bg);border:2px solid var(--line);border-radius:12px;padding
 .taps button{min-height:70px;font:900 22px Rubik,sans-serif;border-radius:18px}
 #passBtn{background:var(--pass);color:var(--deep)}#goodBtn{background:var(--good);color:#fff}
 #count{position:absolute;inset:0;display:grid;place-items:center;font:900 clamp(90px,25vw,200px) Rubik;background:var(--coral)}
+#meterWrap{position:relative;height:10px;margin:0 24px 10px;border-radius:99px;background:rgba(255,255,255,.15)}
+#meterWrap .zone{position:absolute;top:0;bottom:0;width:5%;border-radius:99px}
+#meterWrap .l{left:0;background:var(--good)}#meterWrap .r{right:0;background:var(--pass)}
+#meter{position:absolute;top:-4px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#fff;left:50%;transition:left .08s linear}
+#meter.hit{background:var(--lemon)}
 #tiltNote{font-size:13px;opacity:.75;text-align:center;padding:0 12px 6px}
 </style>
 <section id="play" class="hidden" aria-live="polite">
@@ -137,6 +145,7 @@ pre{background:var(--bg);border:2px solid var(--line);border-radius:12px;padding
     <div id="count" class="hidden">3</div>
   </div>
   <div id="tiltNote"></div>
+  <div id="meterWrap" class="hidden" aria-hidden="true"><span class="zone l"></span><span class="zone r"></span><i id="meter"></i></div>
   <div class="taps"><button id="passBtn">Pass</button><button id="goodBtn">Got it</button></div>
 </section>
 
@@ -207,8 +216,8 @@ $('clearBtn').onclick=()=>{$('json').value='';$('addMsg').textContent=''};
 $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;addFrom(await f.text(),f.name.replace(/\.json$/i,''));e.target.value=''};
 
 const prefs=store.get('fh.prefs',{});
-['secs','useTilt','flipTilt','sound','who'].forEach(k=>{if(prefs[k]!=null){const el=$(k);el.type==='checkbox'?el.checked=prefs[k]:el.value=prefs[k]}});
-document.addEventListener('change',e=>{if(['secs','useTilt','flipTilt','sound','who'].includes(e.target.id)){const el=e.target;prefs[el.id]=el.type==='checkbox'?el.checked:el.value;store.set('fh.prefs',prefs)}});
+['secs','useTilt','flipTilt','tiltSens','sound','who'].forEach(k=>{if(prefs[k]!=null){const el=$(k);el.type==='checkbox'?el.checked=prefs[k]:el.value=prefs[k]}});
+document.addEventListener('change',e=>{if(['secs','useTilt','flipTilt','tiltSens','sound','who'].includes(e.target.id)){const el=e.target;prefs[el.id]=el.type==='checkbox'?el.checked:el.value;store.set('fh.prefs',prefs)}});
 
 /* sound */
 let ac;
@@ -230,16 +239,18 @@ async function start(){
   const m=$('startMsg');m.textContent='';
   if(!sel.size){m.className='msg err';m.textContent='Pick at least one deck.';show('home');return}
   const pool=buildPool();if(!pool.length){m.className='msg err';m.textContent='Those decks are empty.';return}
+  const tiltOk=await askTilt(); // must be first, straight from the tap, for iPhone
   try{ac=ac||new AudioContext();ac.resume()}catch{}
   G={pool,i:0,secs:+$('secs').value,left:+$('secs').value,res:[],score:0,live:false,who:$('who').value.trim()};
   show('play');$('score').textContent='0';$('timer').textContent=G.left;$('timer').classList.remove('low');
   $('word').textContent='';$('desc').textContent='';$('pts').classList.add('hidden');
   try{await document.documentElement.requestFullscreen?.()}catch{}
   try{await screen.orientation?.lock?.('landscape')}catch{}
-  setupTilt();
+  setupTilt(tiltOk);
   const c=$('count');c.classList.remove('hidden');
   for(const n of [3,2,1]){c.textContent=n;beep(520);await new Promise(r=>setTimeout(r,800));if(!G)return}
   c.classList.add('hidden');beep(880,.2);
+  calibrate();
   G.live=true;next(false);
   tick=setInterval(()=>{if(!G)return;G.left--;$('timer').textContent=G.left;if(G.left<=5){$('timer').classList.add('low');if(G.left>0)beep(700,.08,'square')}if(G.left<=0)finish()},1000);
 }
@@ -250,8 +261,9 @@ function next(adv=true){
   const p=$('pts');p.classList.toggle('hidden',!(c.p>1));p.textContent=c.p+' points';
 }
 let lock=0;
-function mark(ok){
+function mark(ok,fromTilt){
   if(!G||!G.live||Date.now()<lock)return;lock=Date.now()+450;
+  if(!fromTilt){T.armed=false;T.cool=performance.now()+650} // a tap shouldn't be followed by a stray tilt
   const c=G.pool[G.i];G.res.push({...c,ok});(used[c.key]=used[c.key]||[]).push(c.j);
   if(ok){G.score+=c.p;beep(990,.15);buzz(60)}else{beep(220,.18,'triangle');buzz([30,40,30])}
   $('score').textContent=G.score;
@@ -278,21 +290,47 @@ function finish(){
 function buildPoolCount(){let n=0;sel.forEach(i=>{const d=decks[i];if(!d)return;const u=new Set(used[d.name+'#'+i]||[]);n+=deckCards(d).filter((c,j)=>!u.has(j)).length});return n}
 function renderHist(){$('hist').innerHTML=history.length?'<p>This session: '+history.map(h=>esc(h.who)+' '+h.score).join(' · ')+'</p>':''}
 
-/* tilt (experimental: many viewers block motion sensors) */
-let neutral=true,gotEvt=false;
+/* tilt: uses which way the screen faces (sky vs floor) instead of raw angles,
+   so there is no flip-over glitch near upright, whichever way the phone is turned */
+const R=Math.PI/180;
+let T={z:0,base:0,armed:true,hold:0,dir:0,calib:[],gotEvt:false,last:0,cool:0};
+function sens(){return {gentle:[.40,.22],normal:[.55,.30],firm:[.70,.38]}[$('tiltSens').value]||[.55,.30]}
 function onTilt(e){
-  gotEvt=true;if(e.gamma==null)return;
-  const g=e.gamma,ang=(screen.orientation?.angle??window.orientation??90);
-  const a=Math.abs(g);
-  if(a>65){neutral=true;return}
-  if(neutral&&a<35){neutral=false;let down=g>0;if(ang===270||ang===-90)down=!down;if($('flipTilt').checked)down=!down;mark(down)}
+  if(e.beta==null||e.gamma==null)return;
+  T.gotEvt=true;
+  const raw=Math.cos(e.beta*R)*Math.cos(e.gamma*R); // +1 screen faces sky, -1 faces floor, 0 upright
+  T.z=T.z*.6+raw*.4; // smooth out sensor jitter
+  if(!G)return;
+  if(!G.live){T.calib.push(T.z);return} // learn how you hold it during the countdown
+  const z=T.z-T.base,[on,off]=sens(),now=performance.now();
+  meter(z,on);
+  if(!T.armed){if(Math.abs(z)<off){T.armed=true;T.hold=0}return}
+  if(now<T.cool)return;
+  const d=z<-on?1:z>on?-1:0; // 1 = nodded down, -1 = tipped back
+  if(!d){T.hold=0;return}
+  if(d!==T.dir){T.dir=d;T.hold=now;return}
+  if(now-T.hold>90){ // must hold the tilt briefly, ignores bumps
+    T.armed=false;T.cool=now+650;let ok=d===1;if($('flipTilt').checked)ok=!ok;mark(ok,true);
+  }
 }
-async function setupTilt(){
-  const note=$('tiltNote');note.textContent='';gotEvt=false;neutral=true;
+function meter(z,on){const m=$('meter');if(!m)return;const p=Math.max(-1,Math.min(1,z/on));m.style.left=(50+p*45)+'%';m.classList.toggle('hit',Math.abs(p)>=1)}
+function calibrate(){
+  const c=T.calib.slice(-15);T.base=c.length?Math.max(-.35,Math.min(.35,c.reduce((a,b)=>a+b,0)/c.length)):0;
+  T.armed=Math.abs(T.z-T.base)<sens()[1];T.hold=0;T.dir=0;T.calib=[];
+}
+async function askTilt(){
+  if(!$('useTilt').checked)return true;
+  try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();return r==='granted'}}catch{return false}
+  return true;
+}
+function setupTilt(ok){
+  const note=$('tiltNote');note.textContent='';T.gotEvt=false;T.calib=[];T.z=0;
+  $('meterWrap').classList.toggle('hidden',!$('useTilt').checked||!ok);
   if(!$('useTilt').checked)return;
-  try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted'){note.textContent='Motion access was refused, so use the buttons.';return}}}catch{note.textContent='Tilt is not available here, so use the buttons.';return}
-  window.addEventListener('deviceorientation',onTilt);
-  setTimeout(()=>{if(!gotEvt)note.textContent='No tilt signal from this browser, so use the buttons.';else note.textContent='Tilt down = got it, tilt up = pass'},2500);
+  if(!ok){note.textContent='Motion access was refused, so use the buttons.';return}
+  window.removeEventListener('deviceorientation',onTilt);window.addEventListener('deviceorientation',onTilt);
+  note.textContent='Hold it on your forehead during the countdown';
+  setTimeout(()=>{if(!T.gotEvt){note.textContent='No tilt signal from this browser, so use the buttons.';$('meterWrap').classList.add('hidden')}else note.textContent='Nod down = got it · tip back = pass'},3000);
 }
 
 renderDecks();
@@ -301,4 +339,3 @@ renderDecks();
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
-
